@@ -3,10 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phone</title>
+  <title>Phone — Appels directs</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --primary: #1b6b48;
+      --primary-dark: #134e34;
+      --accent: #2e8b62;
+      --soft-bg: #eef5f1;
+      --card-bg: #ffffff;
+      --text: #1c2421;
+      --muted: #5b6b64;
+      --border: #d6e3dc;
+      --danger: #c63b3b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--soft-bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 24px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+      color: var(--primary-dark);
+    }
+
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 190px;
+      padding: 10px 12px;
+      border: 1px solid #b9ccc2;
+      border-radius: 7px;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+    }
+
+    button.secondary {
+      background: #e2ede7;
+      color: var(--primary-dark);
+    }
+
+    button.secondary:hover {
+      background: #cfe0d7;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--primary-dark);
+      font-weight: 500;
+    }
+
+    .media-area {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .media-area.active {
+      display: block;
+    }
+
+    .videos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    video {
+      width: 100%;
+      max-height: 260px;
+      background: #111;
+      border-radius: 8px;
+    }
+
+    .contacts-list {
+      list-style: none;
+      margin-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .contact-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #f6faf8;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .contact-actions {
+      display: flex;
+      gap: 8px;
+    }
+  </style>
 </head>
 <body>
-  <h1>Phone</h1>
-  <p>Page en ligne sur GitHub Pages.</p>
+  <header>
+    <h1>Phone</h1>
+    <p>Appels directs audio et vidéo</p>
+  </header>
+
+  <main class="container">
+    <!-- Identifiant utilisateur -->
+    <section class="card">
+      <h2>Mon nom d'utilisateur</h2>
+      <p class="hint">Choisissez un identifiant unique (ex. : <code>arthur-01</code>) pour recevoir des appels.</p>
+      <div class="row">
+        <input type="text" id="myIdInput" placeholder="ex. arthur-01" />
+        <button id="connectBtn">Se connecter</button>
+        <button type="button" class="secondary" id="ringBtn">Tester la sonnerie</button>
+      </div>
+      <div class="status" id="statusText">Statut : non connecté</div>
+    </section>
+
+    <!-- Appel direct -->
+    <section class="card">
+      <h2>Appeler directement</h2>
+      <p class="hint">Saisissez le nom d'utilisateur de votre correspondant.</p>
+      <div class="row">
+        <input type="text" id="targetIdInput" placeholder="Nom d'utilisateur à appeler" />
+        <button id="audioCallBtn">Appel audio</button>
+        <button id="videoCallBtn">Appel vidéo</button>
+        <button type="button" class="secondary" id="saveContactBtn">Enregistrer dans le répertoire</button>
+      </div>
+
+      <div class="media-area" id="mediaArea">
+        <div class="videos">
+          <div>
+            <p class="hint">Votre caméra / micro</p>
+            <video id="localVideo" autoplay muted playsinline></video>
+          </div>
+          <div>
+            <p class="hint">Correspondant</p>
+            <video id="remoteVideo" autoplay playsinline></video>
+          </div>
+        </div>
+        <button type="button" class="danger" id="hangupBtn">Raccrocher</button>
+      </div>
+    </section>
+
+    <!-- Répertoire -->
+    <section class="card">
+      <h2>Répertoire</h2>
+      <p class="hint">Vos contacts enregistrés localement sur cet appareil.</p>
+      <ul class="contacts-list" id="contactsList"></ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_ID_KEY = "phone_app_username";
+    const STORAGE_CONTACTS_KEY = "phone_app_contacts";
+
+    const myIdInput = document.getElementById("myIdInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const ringBtn = document.getElementById("ringBtn");
+    const statusText = document.getElementById("statusText");
+
+    const targetIdInput = document.getElementById("targetIdInput");
+    const audioCallBtn = document.getElementById("audioCallBtn");
+    const videoCallBtn = document.getElementById("videoCallBtn");
+    const saveContactBtn = document.getElementById("saveContactBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+
+    const mediaArea = document.getElementById("mediaArea");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const contactsList = document.getElementById("contactsList");
+
+    let peer = null;
+    let activeCall = null;
+    let localStream = null;
+
+    // Charger pseudo sauvegardé
+    const savedId = localStorage.getItem(STORAGE_ID_KEY);
+    if (savedId) {
+      myIdInput.value = savedId;
+    }
+
+    function setStatus(msg) {
+      statusText.textContent = "Statut : " + msg;
+    }
+
+    // Sonnerie simple via Web Audio API (sans fichier externe)
+    function playRingtone() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      [0, 0.35].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, now + offset);
+        gain.gain.setValueAtTime(0.08, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.25);
+      });
+    }
+
+    ringBtn.addEventListener("click", playRingtone);
+
+    // Connexion au réseau PeerJS
+    connectBtn.addEventListener("click", () => {
+      const rawId = myIdInput.value.trim();
+      if (!rawId) {
+        alert("Veuillez entrer un nom d'utilisateur.");
+        return;
+      }
+
+      if (peer) {
+        peer.destroy();
+      }
+
+      localStorage.setItem(STORAGE_ID_KEY, rawId);
+      setStatus("connexion en cours...");
+
+      peer = new Peer(rawId);
+
+      peer.on("open", (id) => {
+        setStatus("connecté en tant que @" + id);
+      });
+
+      peer.on("call", async (incomingCall) => {
+        playRingtone();
+        const accept = confirm("Appel entrant de @" + incomingCall.peer + ". Accepter ?");
+        if (!accept) {
+          incomingCall.close();
+          return;
+        }
+
+        try {
+          const wantsVideo = Boolean(incomingCall.metadata && incomingCall.metadata.video);
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: wantsVideo
+          });
+          localVideo.srcObject = localStream;
+          incomingCall.answer(localStream);
+          attachCallListeners(incomingCall);
+        } catch (err) {
+          alert("Impossible d'accéder au micro ou à la caméra : " + err.message);
+        }
+      });
+
+      peer.on("error", (err) => {
+        setStatus("erreur (" + err.type + ")");
+      });
+    });
+
+    function attachCallListeners(call) {
+      activeCall = call;
+      mediaArea.classList.add("active");
+      setStatus("en appel avec @" + call.peer);
+
+      call.on("stream", (remoteStream) => {
+        remoteVideo.srcObject = remoteStream;
+      });
+
+      call.on("close", () => {
+        cleanupCall();
+      });
+    }
+
+    function cleanupCall() {
+      if (activeCall) {
+        activeCall.close();
+        activeCall = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((track) => track.stop());
+        localStream = null;
+      }
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      mediaArea.classList.remove("active");
+      if (peer && peer.id) {
+        setStatus("connecté en tant que @" + peer.id);
+      }
+    }
+
+    async function startCall(withVideo) {
+      const targetId = targetIdInput.value.trim();
+      if (!peer || !peer.open) {
+        alert("Connectez-vous d'abord avec votre nom d'utilisateur.");
+        return;
+      }
+      if (!targetId) {
+        alert("Entrez un nom d'utilisateur à appeler.");
+        return;
+      }
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: withVideo
+        });
+        localVideo.srcObject = localStream;
+
+        const call = peer.call(targetId, localStream, {
+          metadata: { video: withVideo }
+        });
+        attachCallListeners(call);
+      } catch (err) {
+        alert("Erreur micro/caméra : " + err.message);
+        cleanupCall();
+      }
+    }
+
+    audioCallBtn.addEventListener("click", () => startCall(false));
+    videoCallBtn.addEventListener("click", () => startCall(true));
+    hangupBtn.addEventListener("click", cleanupCall);
+
+    // Répertoire local
+    function getContacts() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_CONTACTS_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveContacts(list) {
+      localStorage.setItem(STORAGE_CONTACTS_KEY, JSON.stringify(list));
+      renderContacts();
+    }
+
+    function renderContacts() {
+      const contacts = getContacts();
+      contactsList.innerHTML = "";
+
+      if (contacts.length === 0) {
+        contactsList.innerHTML = '<li class="hint">Aucun contact enregistré pour le moment.</li>';
+        return;
+      }
+
+      contacts.forEach((name) => {
+        const li = document.createElement("li");
+        li.className = "contact-item";
+
+        const label = document.createElement("strong");
+        label.textContent = "@" + name;
+
+        const actions = document.createElement("div");
+        actions.className = "contact-actions";
+
+        const callBtn = document.createElement("button");
+        callBtn.textContent = "Appeler";
+        callBtn.addEventListener("click", () => {
+          targetIdInput.value = name;
+          startCall(false);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Supprimer";
+        delBtn.className = "secondary";
+        delBtn.addEventListener("click", () => {
+          saveContacts(getContacts().filter((c) => c !== name));
+        });
+
+        actions.append(callBtn, delBtn);
+        li.append(label, actions);
+        contactsList.appendChild(li);
+      });
+    }
+
+    saveContactBtn.addEventListener("click", () => {
+      const name = targetIdInput.value.trim();
+      if (!name) return;
+      const contacts = getContacts();
+      if (!contacts.includes(name)) {
+        contacts.push(name);
+        saveContacts(contacts);
+      }
+    });
+
+    renderContacts();
+  </script>
 </body>
 </html>
